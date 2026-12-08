@@ -1,6 +1,6 @@
-import { home, about, beforeVisit, prices, shell, icon, photos, photoSource, urlFor, quickDates } from './views.mjs';
-import { cost, money, subscribe, getBookings } from './booking-model.mjs';
-import { admin, bindAdmin, bookingPage, bindBooking, bookingParams, receipt } from './reservations.mjs';
+import { home, about, beforeVisit, prices, shell, icon, photos, photoSource, urlFor, quickDates } from './views.mjs?v=dusk3';
+import { cost, money, savings, subscribe, getBookings } from './booking-model.mjs?v=dusk3';
+import { admin, bindAdmin, bookingPage, bindBooking, bookingParams, receipt } from './reservations.mjs?v=dusk3';
 
 const page = document.body.dataset.page;
 const query = new URLSearchParams(location.search);
@@ -29,7 +29,17 @@ if (page === 'ceny') {
   function update() {
     const duration = Number(form.elements.duration.value);
     const tub = form.elements.tub.checked;
-    document.querySelector('#price-total').textContent = money(cost(duration, tub));
+    const amount = cost(duration, tub);
+    const count = Number(form.elements.guests.value);
+    const total = form.querySelector('#price-total');
+    if (total.textContent && total.textContent !== money(amount) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      total.getAnimations().forEach(animation => animation.cancel());
+      total.animate([{ transform: 'translateY(4px)', opacity: .6 }, { transform: 'none', opacity: 1 }], { duration: 190, easing: 'ease-out' });
+    }
+    total.textContent = money(amount);
+    form.querySelector('#original-total').textContent = money(amount + savings(duration));
+    form.querySelector('#benefit').textContent = 'Экономия ' + money(savings(duration));
+    form.querySelector('#per-person').textContent = count > 1 ? (amount % count ? '≈ ' : '') + money(Math.round(amount / count)) + ' с человека' : 'Весь дом для одного гостя';
     document.querySelector('#price-next').href = urlFor('svobodnye-daty', { duration, tub: tub ? 1 : null });
   }
   form.addEventListener('change', update);
@@ -116,24 +126,74 @@ if (page === 'home') {
   new MutationObserver(sync).observe(dialog, { attributes: true, attributeFilter: ['open'] });
   sync();
 
+  new IntersectionObserver(([entry]) => {
+    header.classList.toggle('pinned', !entry.isIntersecting && entry.boundingClientRect.top < 0);
+  }).observe(document.querySelector('.hero'));
+
   const daylight = document.querySelector('.daylight');
+  const divider = daylight.querySelector('.divider');
+  const photo = daylight.querySelector('.photo');
+  function compare(value, animate = false) {
+    const day = Math.max(0, Math.min(100, Math.round(value)));
+    daylight.classList.toggle('wiping', animate && !motion.matches);
+    daylight.style.setProperty('--day', day + '%');
+    divider.setAttribute('aria-valuenow', day);
+    divider.setAttribute('aria-valuetext', day + '% днём, ' + (100 - day) + '% вечером');
+    photo.dataset.photo = day < 50 ? 'hero-desktop' : 'house-day';
+    photo.setAttribute('aria-label', 'Открыть фото. ' + (day < 50 ? 'Дом вечером' : 'Дом днём'));
+    daylight.querySelector('[data-light=day]').setAttribute('aria-pressed', day === 100);
+    daylight.querySelector('[data-light=evening]').setAttribute('aria-pressed', day === 0);
+  }
   daylight.addEventListener('click', event => {
     const choice = event.target.closest('[data-light]');
-    if (!choice) return;
-    const evening = choice.dataset.light === 'evening';
-    const photo = daylight.querySelector('.photo');
-    daylight.classList.toggle('evening', evening);
-    photo.dataset.photo = evening ? 'hero-desktop' : 'house-day';
-    photo.setAttribute('aria-label', evening ? 'Открыть фото. Дом вечером' : 'Открыть фото. Дом днём');
-    daylight.querySelectorAll('[data-light]').forEach(button => button.setAttribute('aria-pressed', String(button === choice)));
+    if (choice) compare(choice.dataset.light === 'day' ? 100 : 0, true);
+  });
+  divider.addEventListener('pointerdown', event => {
+    divider.setPointerCapture(event.pointerId);
+    daylight.classList.remove('wiping');
+  });
+  divider.addEventListener('pointermove', event => {
+    if (!divider.hasPointerCapture(event.pointerId)) return;
+    const rect = daylight.getBoundingClientRect();
+    compare(100 * (event.clientX - rect.left) / rect.width);
+  });
+  divider.addEventListener('keydown', event => {
+    const current = Number(divider.getAttribute('aria-valuenow'));
+    const next = { ArrowRight: current + 5, ArrowLeft: current - 5, Home: 0, End: 100 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    compare(next);
+  });
+}
+if (!motion.matches) {
+  const appear = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      appear.unobserve(entry.target);
+      if (!motion.matches) entry.target.animate([
+        { opacity: .43, transform: 'translateY(16px)' },
+        { opacity: 1, transform: 'none' }
+      ], { duration: 540, easing: 'cubic-bezier(.22,1,.36,1)' });
+    }
+  }, { rootMargin: '0px 0px -3% 0px' });
+  document.querySelectorAll('.photo-pair figure, .intro-copy, .rate-menu, .guide-copy, .quick-dates').forEach(el => {
+    if (el.getBoundingClientRect().top > innerHeight) appear.observe(el);
   });
 }
 const order = ['house-day','steam-room','relaxation-room','terrace-view','steam-detail','hot-tub-evening','hero-desktop'];
 let index = 0;
 let trigger;
-function displayPhoto() {
+function displayPhoto(direction = 0) {
   const key = order[index];
-  dialog.querySelector('img').src = photoSource(key);
+  const image = dialog.querySelector('img');
+  image.getAnimations().forEach(animation => animation.cancel());
+  image.src = photoSource(key);
+  if (direction && !motion.matches) {
+    image.decode().then(() => {
+      if (!image.isConnected || key !== order[index] || motion.matches) return;
+      image.animate([{ opacity: .73, transform: 'translateX(' + direction * 13 + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 230, easing: 'ease-out' });
+    }).catch(() => {});
+  }
   dialog.querySelector('img').alt = photos[key].alt;
   dialog.querySelector('figcaption').textContent = photos[key].title + ' · ' + (index + 1) + ' / ' + order.length;
   for (const thumb of dialog.querySelectorAll('[data-frame]')) {
@@ -142,10 +202,7 @@ function displayPhoto() {
 }
 function step(amount) {
   index = (index + amount + order.length) % order.length;
-  displayPhoto();
-  const image = dialog.querySelector('img');
-  image.getAnimations().forEach(animation => animation.cancel());
-  if (!motion.matches) image.animate([{ opacity: .7, transform: 'translateX(' + amount * 16 + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+  displayPhoto(Math.sign(amount));
 }
 document.addEventListener('click', event => {
   const target = event.target.closest('[data-photo],[data-video]');
@@ -179,7 +236,7 @@ dialog.addEventListener('close', () => {
 });
 dialog.addEventListener('click', event => {
   const thumb = event.target.closest('[data-frame]');
-  if (thumb) { index = Number(thumb.dataset.frame); displayPhoto(); return; }
+  if (thumb) { step(Number(thumb.dataset.frame) - index); return; }
   if (event.target.closest('.viewer-close') || event.target === dialog) dialog.close();
   if (event.target.closest('.prev')) step(-1);
   if (event.target.closest('.next')) step(1);

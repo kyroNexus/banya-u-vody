@@ -1,5 +1,5 @@
-import { addDays, asDate, dateKey, validDay, today, lastDay, bookable, prettyDate, shortDate, hourLabel, interval, money, hoursLabel, cost, opening, closing, durations, timeOptions, nextFree, getBookings, requestBooking, confirmBooking, blocked, subscribe } from './booking-model.mjs';
-import { icon, escapeHTML, urlFor, durationSelect, tubToggle } from './views.mjs';
+import { addDays, asDate, dateKey, validDay, today, lastDay, bookable, prettyDate, shortDate, hourLabel, interval, money, savings, hoursLabel, cost, opening, closing, durations, timeOptions, nextFree, getBookings, requestBooking, confirmBooking, blocked, subscribe } from './booking-model.mjs?v=dusk3';
+import { icon, escapeHTML, urlFor, durationSelect, tubToggle } from './views.mjs?v=dusk3';
 
 const guestPage = 'svobodnye-daty';
 const adminPage = 'raspisanie';
@@ -13,7 +13,7 @@ const adminURL = booking => urlFor(adminPage, { day: booking.day, id: booking.id
 export function bookingPage(duration, tub) {
   return `<section class="wrap section inner-page booking-page"><div class="booking-intro"><div><h1>Свободные даты</h1><p>Дом целиком до 8 гостей · 2 500 ₽ в час</p></div><img src="/banya-u-vody/assets/house-day-640.webp" width="640" height="360" alt="Банный дом у воды"></div>
     <div id="your-visit"></div><div class="booking-layout"><aside class="panel date-panel"><h2>Выберите день</h2><div id="quick-days" aria-label="Ближайшие свободные дни"></div><details id="month-picker"><summary>Календарь на месяц</summary><div id="calendar"></div></details></aside><div class="panel selection-panel"><div id="visit-day"></div><div class="preferences">${durationSelect(duration)}${tubToggle(tub)}</div><div id="time-selection"></div>
-    <div class="total visit-total" aria-live="polite"><div><span>За весь визит</span><small id="visit-breakdown"></small></div><strong id="booking-total"></strong></div>
+    <div class="total visit-total" aria-live="polite"><div><span>За весь визит</span><small id="visit-breakdown"></small></div><div class="booking-amount"><del id="old-amount"></del><strong id="booking-total"></strong></div></div>
     <form id="booking-form" hidden><h2>Пробная заявка</h2><p class="demo-note">Тестовые контакты уже заполнены. Заявка сохранится только в этом браузере.</p>
     <details class="demo-contacts"><summary>Контакты гостя</summary><div class="contact-fields"><label class="field">Имя<input name="guestName" value="Гость демо" autocomplete="off" maxlength="65" required></label><label class="field">Эл. почта<input type="email" name="email" value="guest@example.com" autocomplete="off" maxlength="120" required></label></div></details>
     <button type="submit" class="button primary">Отправить пробную заявку</button></form><p id="booking-error" class="error" role="alert" hidden></p></div></div></section>`;
@@ -87,6 +87,7 @@ export function bindBooking({ day, start, duration, tub }) {
     }
     if (unavailable.length) timePanel.insertAdjacentHTML('beforeend', `<details class="unavailable"><summary>Недоступное время (${unavailable.length})</summary><div class="busy-list">${unavailable.map(slot => `<button disabled data-start="${slot.start}">${interval(slot.start,slot.end)} · ${statuses[slot.status]}</button>`).join('')}</div></details>`);
     form.hidden = !selected;
+    document.querySelector('#old-amount').textContent = money(cost(duration, tub) + savings(duration));
     selectedTotal.textContent = money(cost(duration, tub));
     document.querySelector('#visit-breakdown').textContent = [selected ? interval(selected.start,selected.end) : '',hoursLabel(duration) + ' × ' + money(cost(1,false)),tub ? 'чан + ' + money(cost(0,true)) : ''].filter(Boolean).join(' · ');
     history.replaceState(null, '', urlFor(guestPage, { day, start, duration: duration === 3 ? null : duration, tub: tub ? 1 : null }));

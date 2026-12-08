@@ -2,6 +2,8 @@ export const opening = 10;
 export const closing = 22;
 export const minimum = 3;
 export const rate = 2500;
+export const regularRate = 3000;
+export const savings = hours => (regularRate - rate) * hours;
 export const tubRate = 2000;
 export const durations = Array.from({ length: closing - opening - minimum + 1 }, (_, index) => index + minimum);
 const bookingWindow = 60;
