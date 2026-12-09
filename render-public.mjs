@@ -14,5 +14,5 @@ for (const [page, content] of Object.entries(routes)) {
   const start = document.indexOf('<div id="app">');
   const end = document.indexOf('<noscript>', start);
   if (start < 0 || end < 0) throw new Error('Missing document shell for ' + page);
-  await writeFile(file, document.slice(0, start) + '<div id="app">' + shell(page, content()) + '</div>' + document.slice(end));
+  await writeFile(file, document.slice(0, start) + '<div id="app">' + shell(page, content()).replace(/^[ \t]+$/gm, '') + '</div>' + document.slice(end));
 }
