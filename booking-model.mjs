@@ -26,6 +26,17 @@ export const prettyDate = (day, options = { day: 'numeric', month: 'long', weekd
 export const shortDate = day => prettyDate(day, { day: 'numeric', month: 'long' });
 export const hourLabel = hour => `${String(hour).padStart(2, '0')}:00`;
 export const interval = (start, end) => `${hourLabel(start)}–${hourLabel(end)}`;
+export function guestCount(value) {
+  const count = Number(value);
+  return Number.isInteger(count) && count >= 1 && count <= 8 ? count : null;
+}
+
+export function splitPrice(amount, count) {
+  if (!guestCount(count)) return '';
+  const prefix = amount % count ? '≈ ' : '';
+  return prefix + money(Math.round(amount / count)) + ' с человека';
+}
+
 export const money = amount => `${amount.toLocaleString('ru-RU')} ₽`;
 export const hoursLabel = hours => `${hours} ${new Intl.PluralRules('ru').select(hours) === 'few' ? 'часа' : 'часов'}`;
 export const cost = (duration, tub) => rate * duration + (tub ? tubRate : 0);
@@ -84,11 +95,11 @@ export const subscribe = callback => window.addEventListener('storage', event =>
   if (event.key === storageKey || event.key === null) callback();
 });
 
-export function requestBooking({ day, start, duration, tub, name, email }) {
+export function requestBooking({ day, start, duration, tub, guests, name, email }) {
   return updateRecords(records => {
     const slot = bookable(day) && durations.includes(duration) && timeOptions(day, duration, records).find(option => option.start === start && option.status === 'free');
     if (!slot) throw new Error('Это время уже недоступно. Выберите другое.');
-    const booking = { id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`, day, start, end: slot.end, duration, tub, name, email, cost: cost(duration, tub), status: 'pending' };
+    const booking = { id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`, day, start, end: slot.end, duration, tub, guests: guestCount(guests), name, email, cost: cost(duration, tub), status: 'pending' };
     records.push(booking);
     return booking;
   });

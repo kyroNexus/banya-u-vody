@@ -387,3 +387,49 @@ html:has(.over-hero) { scroll-padding-top:72px }
   .hero-shade { background:linear-gradient(180deg,#07142966,transparent 31%,#0a163144 49%,#101e30dc 90%,var(--night)) }
   .facts-inner { border-top:1px solid #ffd9ac38 }
 }
+/* Photos are the secondary action over the film. Booking stays in reach below it. */
+.header.over-hero:not(.pinned) .header-cta,
+.header.pinned .peek { display:none }
+.peek { display:inline-flex; align-items:center; gap:10px; min-height:44px; margin-left:auto; color:#fff9ed; font-size:.94rem; font-weight:600 }
+.peek>span { display:flex; align-items:center; padding:2px 0 0 3px }
+.peek img { width:32px; height:36px; border:1px solid #fff9; border-radius:4px; object-fit:cover; transform:rotate(-8deg) }
+.peek img+img { margin-left:-13px; transform:rotate(7deg) }
+.over-hero .header-inner:has(.last-visit) .peek { margin-left:0 }
+.facts-inner { grid-template-columns:1fr 1fr 1.24fr; align-items:center; padding-block:22px; gap:clamp(16px,3vw,48px) }
+#first-window { display:flex; align-items:center; justify-self:stretch; gap:12px; min-height:64px; padding:10px 15px; border:1px solid #8a735a; border-radius:8px; color:#fff8ee; background:#1b2b3d }
+#first-window:hover { background:#263749; border-color:var(--amber) }
+#first-window small { color:#e4c9a9 }
+#first-window strong { font:600 clamp(.93rem,1.3vw,1.16rem)/1.45 var(--sans); white-space:nowrap; letter-spacing:-.02em }
+#first-window svg { width:21px; height:21px; color:var(--amber) }
+#first-window svg:last-child { width:15px; margin-left:auto }
+#visit-split:not(:empty) { margin-top:5px; font-weight:650; color:var(--copper) }
+.divider:focus-visible { outline:0 }
+.divider:focus-visible span { outline:3px solid #fff; box-shadow:0 0 0 6px var(--night) }
+.quick-dates a { position:relative }
+.quick-dates a::after { content:'→'; display:block; margin-top:6px; color:var(--copper) }
+@media(prefers-reduced-motion:no-preference) {
+ .peek img,.quick-dates a::after,#first-window svg:last-child { transition:transform .2s ease-out }
+ .peek:hover img:first-child { transform:rotate(-13deg) translateX(-2px) }
+ .quick-dates a:hover::after,#first-window:hover svg:last-child { transform:translateX(3px) }
+}
+@media(min-width:761px) and (max-width:980px) {
+ .facts-inner { gap:12px; grid-template-columns:1fr 1fr 1.35fr }
+ .facts-inner>div { gap:9px }
+}
+@media(max-width:760px) {
+ .over-hero .header-inner:has(.last-visit) .peek { display:none }
+ .facts-inner { grid-template-columns:1fr 1fr; gap:12px; padding-block:15px; }
+ .facts-inner>div { flex-direction:row; gap:8px; justify-content:center; text-align:left }
+ .facts-inner>div svg { width:23px; margin:0 }
+ #first-window { grid-column:1/-1; min-height:52px; padding:7px 12px }
+ #first-window>span { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px }
+ #first-window small { font-size:.82rem }
+ #first-window strong { font-size:.92rem }
+ .hero { height:clamp(440px,72svh,690px) }
+ .peek { margin-right:4px }
+ .quick-dates span { font-size:.84rem }
+}
+@media(max-width:365px) {
+ .facts-inner>div svg { display:none }
+ #first-window>span { display:grid; gap:0 }
+}

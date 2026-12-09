@@ -1,5 +1,5 @@
-import { addDays, asDate, dateKey, validDay, today, lastDay, bookable, prettyDate, shortDate, hourLabel, interval, money, savings, hoursLabel, cost, opening, closing, durations, timeOptions, nextFree, getBookings, requestBooking, confirmBooking, blocked, subscribe } from './booking-model.mjs?v=dusk3';
-import { icon, escapeHTML, urlFor, durationSelect, tubToggle } from './views.mjs?v=dusk3';
+import { addDays, asDate, dateKey, validDay, today, lastDay, bookable, prettyDate, shortDate, hourLabel, interval, money, splitPrice, guestCount, savings, hoursLabel, cost, opening, closing, durations, timeOptions, nextFree, getBookings, requestBooking, confirmBooking, blocked, subscribe } from './booking-model.mjs?v=shore4';
+import { icon, escapeHTML, urlFor, durationSelect, tubToggle } from './views.mjs?v=shore4';
 
 const guestPage = 'svobodnye-daty';
 const adminPage = 'raspisanie';
@@ -7,13 +7,13 @@ const receiptPage = 'zayavka';
 const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
 const headingDate = day => capital(prettyDate(day));
 const pendingText = 'Заявка принята, ожидает подтверждения';
-const guestURL = booking => urlFor(guestPage, { day: booking.day, duration: booking.duration, tub: booking.tub ? 1 : null });
+const guestURL = booking => urlFor(guestPage, { day: booking.day, duration: booking.duration, guests: booking.guests, tub: booking.tub ? 1 : null });
 const adminURL = booking => urlFor(adminPage, { day: booking.day, id: booking.id });
 
 export function bookingPage(duration, tub) {
   return `<section class="wrap section inner-page booking-page"><div class="booking-intro"><div><h1>Свободные даты</h1><p>Дом целиком до 8 гостей · 2 500 ₽ в час</p></div><img src="/banya-u-vody/assets/house-day-640.webp" width="640" height="360" alt="Банный дом у воды"></div>
     <div id="your-visit"></div><div class="booking-layout"><aside class="panel date-panel"><h2>Выберите день</h2><div id="quick-days" aria-label="Ближайшие свободные дни"></div><details id="month-picker"><summary>Календарь на месяц</summary><div id="calendar"></div></details></aside><div class="panel selection-panel"><div id="visit-day"></div><div class="preferences">${durationSelect(duration)}${tubToggle(tub)}</div><div id="time-selection"></div>
-    <div class="total visit-total" aria-live="polite"><div><span>За весь визит</span><small id="visit-breakdown"></small></div><div class="booking-amount"><del id="old-amount"></del><strong id="booking-total"></strong></div></div>
+    <div class="total visit-total" aria-live="polite"><div><span>За весь визит</span><small id="visit-breakdown"></small><small id="visit-split"></small></div><div class="booking-amount"><del id="old-amount"></del><strong id="booking-total"></strong></div></div>
     <form id="booking-form" hidden><h2>Пробная заявка</h2><p class="demo-note">Тестовые контакты уже заполнены. Заявка сохранится только в этом браузере.</p>
     <details class="demo-contacts"><summary>Контакты гостя</summary><div class="contact-fields"><label class="field">Имя<input name="guestName" value="Гость демо" autocomplete="off" maxlength="65" required></label><label class="field">Эл. почта<input type="email" name="email" value="guest@example.com" autocomplete="off" maxlength="120" required></label></div></details>
     <button type="submit" class="button primary">Отправить пробную заявку</button></form><p id="booking-error" class="error" role="alert" hidden></p></div></div></section>`;
@@ -44,7 +44,7 @@ function calendarMarkup(month, selected, duration, records) {
     <div class="calendar-grid">${['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(text => `<span class="weekday">${text}</span>`).join('')}${cells}</div><p class="calendar-legend"><span></span> Есть время для выбранной длительности</p>`;
 }
 
-export function bindBooking({ day, start, duration, tub }) {
+export function bindBooking({ day, start, duration, tub, guests }) {
   const calendar = document.querySelector('#calendar');
   const timePanel = document.querySelector('#time-selection');
   const form = document.querySelector('#booking-form');
@@ -77,7 +77,7 @@ export function bindBooking({ day, start, duration, tub }) {
     document.querySelector('#visit-day').innerHTML = `<h2>${headingDate(day)}</h2><small>Время московское</small>`;
     const freeSlots = options.filter(slot => slot.status === 'free');
     const unavailable = options.filter(slot => slot.status !== 'free');
-    timePanel.innerHTML = `<h3>Время начала</h3>${available ? '' : '<p class="time-hint">На выбранную длительность свободных часов нет.</p>'}
+    timePanel.innerHTML = `<h3>Выберите время начала</h3>${available ? '' : '<p class="time-hint">На выбранную длительность свободных часов нет.</p>'}
       <div class="slots" aria-label="Свободное время">${freeSlots.map(slot => `<button type="button" class="slot" data-start="${slot.start}" aria-label="${interval(slot.start, slot.end)}" aria-pressed="${slot.start === start}">${hourLabel(slot.start)}<small>до ${hourLabel(slot.end)}</small></button>`).join('')}</div>`;
     if (!available) {
       const alternative = nextFree(addDays(day, 1), duration, records);
@@ -88,9 +88,10 @@ export function bindBooking({ day, start, duration, tub }) {
     if (unavailable.length) timePanel.insertAdjacentHTML('beforeend', `<details class="unavailable"><summary>Недоступное время (${unavailable.length})</summary><div class="busy-list">${unavailable.map(slot => `<button disabled data-start="${slot.start}">${interval(slot.start,slot.end)} · ${statuses[slot.status]}</button>`).join('')}</div></details>`);
     form.hidden = !selected;
     document.querySelector('#old-amount').textContent = money(cost(duration, tub) + savings(duration));
+    document.querySelector('#visit-split').textContent = guests ? splitPrice(cost(duration, tub), guests) + ' при делении на ' + guests : '';
     selectedTotal.textContent = money(cost(duration, tub));
     document.querySelector('#visit-breakdown').textContent = [selected ? interval(selected.start,selected.end) : '',hoursLabel(duration) + ' × ' + money(cost(1,false)),tub ? 'чан + ' + money(cost(0,true)) : ''].filter(Boolean).join(' · ');
-    history.replaceState(null, '', urlFor(guestPage, { day, start, duration: duration === 3 ? null : duration, tub: tub ? 1 : null }));
+    history.replaceState(null, '', urlFor(guestPage, { day, start, duration: duration === 3 ? null : duration, guests, tub: tub ? 1 : null }));
     if (focusSelector) document.querySelector(focusSelector)?.focus({ preventScroll: true });
   }
 
@@ -157,7 +158,7 @@ export function bindBooking({ day, start, duration, tub }) {
     }
     submit.disabled = true;
     try {
-      const booking = await requestBooking({ day, start, duration, tub, name, email: emailField.value.trim() });
+      const booking = await requestBooking({ day, start, duration, tub, guests, name, email: emailField.value.trim() });
       location.assign(urlFor(receiptPage, { id: booking.id }));
     } catch (failure) {
       render();
@@ -173,7 +174,7 @@ export function bindBooking({ day, start, duration, tub }) {
 
 export function bookingParams(query) {
   const duration = durations.includes(Number(query.get('duration'))) ? Number(query.get('duration')) : 3;
-  return { duration, tub: query.get('tub') === '1', day: bookable(query.get('day')) ? query.get('day') : nextFree(today(), duration)?.day ?? today(), start: query.has('start') ? Number(query.get('start')) : null };
+  return { duration, guests: guestCount(query.get('guests')), tub: query.get('tub') === '1', day: bookable(query.get('day')) ? query.get('day') : nextFree(today(), duration)?.day ?? today(), start: query.has('start') ? Number(query.get('start')) : null };
 }
 
 export function receipt(id) {
@@ -181,7 +182,7 @@ export function receipt(id) {
   if (!booking) return `<section class="wrap section inner-page"><div class="page-intro"><h1>Заявка не найдена</h1><p>Пробные заявки доступны в браузере, в котором их оставили.</p></div><a class="button primary" href="/banya-u-vody/svobodnye-daty/">Открыть свободные даты</a></section>`;
   const { day, start, end, duration, tub } = booking;
   return `<section class="wrap section inner-page receipt-page"><div class="panel receipt"><div class="visit-ticket"><img src="/banya-u-vody/assets/terrace-view-640.webp" width="640" height="360" alt="Терраса банного дома у реки"><div><span>${prettyDate(day,{month:'long',year:'numeric'})}</span><strong>${asDate(day).getUTCDate()}</strong><span>${prettyDate(day,{weekday:'long'})}</span></div></div><h1>${booking.status === 'confirmed' ? 'Бронь подтверждена' : pendingText}</h1>
-    <dl class="receipt-details"><div><dt>Дата</dt><dd>${headingDate(day)}</dd></div><div><dt>Время</dt><dd>${interval(start, end)}</dd></div><div><dt>Визит</dt><dd>${hoursLabel(duration)}${tub ? ' с горячим чаном' : ''}</dd></div><div><dt>Стоимость</dt><dd>${money(booking.cost)}</dd></div></dl>
+    <dl class="receipt-details"><div><dt>Дата</dt><dd>${headingDate(day)}</dd></div><div><dt>Время</dt><dd>${interval(start, end)}</dd></div><div><dt>Визит</dt><dd>${hoursLabel(duration)}${tub ? ' с горячим чаном' : ''}</dd></div><div><dt>Стоимость</dt><dd>${money(booking.cost)}</dd></div>${booking.guests ? `<div><dt>На компанию из ${booking.guests} чел.</dt><dd>${splitPrice(booking.cost, booking.guests)}</dd></div>` : ''}</dl>
     <a class="button primary" href="${adminURL(booking)}">Посмотреть глазами администратора</a><a class="text-link" href="${guestURL(booking)}">Вернуться к календарю</a></div></section>`;
 }
 

@@ -1,4 +1,4 @@
-import { addDays, today, lastDay, nextFree, shortDate, prettyDate, interval, money, rate, regularRate, savings, tubRate, durations, hoursLabel } from './booking-model.mjs?v=dusk3';
+import { addDays, today, lastDay, nextFree, shortDate, prettyDate, interval, money, rate, regularRate, savings, tubRate, durations, hoursLabel } from './booking-model.mjs?v=shore4';
 
 const iconPaths = {
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 5h2m4 0h2"/>',
@@ -30,6 +30,7 @@ const bookingLink = (text = 'Выбрать дату', className = 'button prima
 export function shell(page, content) {
   return `<a class="skip" href="#main">К содержанию</a><header class="header ${page === 'home' ? 'over-hero' : ''}"><div class="header-inner wrap">
     ${logo}<nav id="main-nav" aria-label="Главное меню">${links(page)}</nav>
+    ${page === 'home' ? '<a href="/banya-u-vody/o-bane/" class="peek" data-photo="steam-room" aria-label="Открыть галерею, 7 фото"><span aria-hidden="true"><img src="/banya-u-vody/assets/terrace-view-thumb.webp" alt=""><img src="/banya-u-vody/assets/steam-room-thumb.webp" alt=""></span>Все фото</a>' : ''}
     <a class="button header-cta" href="/banya-u-vody/svobodnye-daty/">Выбрать дату</a>
     <button type="button" class="icon-button menu-toggle" aria-label="Открыть меню" aria-expanded="false" aria-controls="main-nav">${icon('menu')}</button>
     </div></header><main id="main" tabindex="-1">${content}</main>
@@ -42,8 +43,8 @@ export const photos = {
   'house-day': { title: 'Дом на берегу', description: 'Деревянный дом с крытой террасой стоит у самой воды.', alt: 'Деревянный дом и горячий чан у реки днём', width: 1672, height: 941 },
   'steam-room': { title: 'Парная на дровах', description: 'Два яруса деревянных полков, печь с каменкой и окно на берёзы.', alt: 'Деревянные полки, окно и дровяная печь в парной', width: 1448, height: 1086 },
   'relaxation-room': { title: 'Комната отдыха', description: 'Большой деревянный стол, диван и панорамное окно на реку.', alt: 'Стол и диван в комнате отдыха с видом на реку', width: 1448, height: 1086 },
-  'terrace-view': { title: 'Терраса у воды', description: 'Два кресла под крышей и открытый вид на воду.', alt: 'Крытая деревянная терраса с двумя креслами на берегу', width: 1672, height: 941 },
-  'steam-detail': { title: 'Пар над каменкой', description: 'Вода из ковша попадает на горячие камни.', alt: 'Вода льётся из медного ковша на горячие камни', width: 1122, height: 1402 },
+  'terrace-view': { title: 'Терраса у воды', description: 'После парной можно укутаться в плед и посидеть у реки.', alt: 'Крытая деревянная терраса с двумя креслами на берегу', width: 1672, height: 941 },
+  'steam-detail': { title: 'Пар над каменкой', description: 'Медный ковш и горячие камни дровяной печи.', alt: 'Вода льётся из медного ковша на горячие камни', width: 1122, height: 1402 },
   'hot-tub-evening': { title: 'Горячий чан', description: 'Деревянный чан на открытом воздухе рядом с террасой.', alt: 'Пар над деревянным чаном рядом с освещённой террасой', width: 1672, height: 941 },
 };
 
@@ -67,6 +68,16 @@ const visitInfo = [
   ['bag', 'Что взять с собой?', 'Возьмите тапочки, купальные принадлежности для чана и сменную одежду. Можно привезти с собой еду и напитки.'],
 ];
 
+export function firstWindow() {
+  const slot = nextFree(today(), 3);
+  if (!slot) return null;
+  const when = slot.day === today() ? 'Сегодня' : slot.day === addDays(today(), 1) ? 'Завтра' : shortDate(slot.day);
+  return {
+    href: urlFor('svobodnye-daty', { day: slot.day, start: slot.start }),
+    html: icon('calendar') + '<span><small>Ближайшее время</small><strong>' + when + ' · ' + interval(slot.start, slot.end) + '</strong></span>' + icon('right')
+  };
+}
+
 export function quickDates() {
   const days = [];
   let from = today();
@@ -87,20 +98,24 @@ export function home(dates = '') {
       <path d="M28 24a20 20 0 0 1 40 0M3 25q10-4 22 0t23 0 23 0 22 0M15 32q8-3 19 0t20 0 23 0M30 39q6-2 14 0t19 0"/>
     </svg><h1 id="hero-title">Баня у воды</h1><p>Частная баня на дровах у тихой реки</p><div class="hero-actions">${bookingLink('Выбрать дату', 'button light')}<a class="hero-price" href="/banya-u-vody/ceny/"><del>${money(regularRate)}</del> <b>${money(rate)}</b> в час</a></div></div><button class="film-toggle icon-button" data-film-toggle aria-label="Воспроизвести фоновое видео">${icon('play')}</button>
     </section>
-    <section class="facts" aria-label="Условия аренды"><div class="wrap facts-inner"><div>${icon('guests')}<span><strong>До 8 гостей</strong><small>дом целиком</small></span></div><div>${icon('clock')}<span><strong>От 3 часов</strong><small>за визит</small></span></div><div><span class="ruble" aria-hidden="true">₽</span><span><strong>${money(3 * rate)}</strong><small>за 3 часа</small></span></div></div></section>
-    <section class="wrap section spaces"><div class="intro-grid"><div class="intro-copy"><h2>Дом у реки<br>только для вас</h2><p>Из парной можно выйти на крытую террасу, а между заходами собраться за большим столом у окна с видом на реку.</p><a class="text-link" href="/banya-u-vody/o-bane/">Посмотреть дом и галерею</a></div><div class="daylight"><button class="photo daylight-picture" data-photo="house-day" aria-label="Открыть фото. Дом днём">${picture('house-day','(max-width:760px) 95vw, 58vw')}${picture('hero-desktop','(max-width:760px) 95vw, 58vw')}<span class="photo-expand">${icon('expand')}</span></button><div class="divider" role="slider" tabindex="0" aria-label="Доля дневного снимка" aria-valuemin="0" aria-valuemax="100" aria-valuenow="57"><span>‹&nbsp; ›</span></div><div class="light-switch" role="group" aria-label="Вид на дом"><button type="button" data-light="day" aria-pressed="false">Днём</button><button type="button" data-light="evening" aria-pressed="false">Вечером</button></div></div></div>
+    <section class="facts" aria-label="Условия аренды"><div class="wrap facts-inner">
+      <div>${icon('guests')}<span><strong>До 8 гостей</strong><small>Дом целиком</small></span></div>
+      <div>${icon('clock')}<span><strong>От 3 часов</strong><small>От ${money(3 * rate)} за визит</small></span></div>
+      <a id="first-window" href="/banya-u-vody/svobodnye-daty/">Ближайшее время ${icon('right')}</a>
+    </div></section>
+    <section class="wrap section spaces"><div class="intro-grid"><div class="intro-copy"><h2>Дом у реки<br>только для вас</h2><p>Пока в печи потрескивают дрова, заварите чай у большого окна. От стола до кресел на террасе всего пара шагов.</p><a class="text-link" href="/banya-u-vody/o-bane/">Заглянуть в дом</a></div><div class="daylight"><button class="photo daylight-picture" data-photo="house-day" aria-label="Открыть фото. Дом днём">${picture('house-day','(max-width:760px) 95vw, 58vw')}${picture('hero-desktop','(max-width:760px) 95vw, 58vw')}<span class="photo-expand">${icon('expand')}</span></button><div class="divider" role="slider" tabindex="0" aria-label="Доля дневного снимка" aria-valuemin="0" aria-valuemax="100" aria-valuenow="57"><span>‹&nbsp; ›</span></div><div class="light-switch" role="group" aria-label="Вид на дом"><button type="button" data-light="day" aria-pressed="false">Днём</button><button type="button" data-light="evening" aria-pressed="false">Вечером</button></div></div></div>
     <div class="section-heading"><h2>Из парной на террасу</h2><a class="text-link" href="/banya-u-vody/o-bane/">Все фото</a></div>
     <div class="photo-pair">${figure('steam-room', '(max-width: 600px) 95vw, 47vw')}${figure('relaxation-room', '(max-width: 600px) 95vw, 47vw')}</div>
     <div class="photo-pair terrace-pair">${figure('terrace-view', '(max-width: 760px) 95vw, 64vw')}${figure('steam-detail', '(max-width: 760px) 45vw, 31vw')}</div></section>
-    <section class="evening-rates"><div class="rate-image">${picture('hot-tub-evening','(max-width:760px) 100vw, 55vw')}</div><div class="rate-menu"><h2>Аренда дома</h2><p>На три часа для компании до восьми человек.</p>
+    <section class="evening-rates"><div class="rate-image">${picture('hot-tub-evening','(max-width:760px) 100vw, 55vw')}</div><div class="rate-menu"><h2>Аренда дома</h2><p>Парная на дровах, комната отдыха и крытая терраса. Стоимость за три часа для всей компании.</p>
     <a href="/banya-u-vody/ceny/"><span>Дом целиком</span><strong><del>${money(3 * regularRate)}</del> ${money(3 * rate)}</strong></a>
     <a href="/banya-u-vody/ceny/?tub=1"><span>Дом с горячим чаном</span><strong><del>${money(3 * regularRate + tubRate)}</del> ${money(3 * rate + tubRate)}</strong></a><a class="text-link" href="/banya-u-vody/ceny/">Рассчитать свой визит</a></div></section>
-    <section class="wrap section home-dates"><div><h2>Свободные даты</h2><p>Ближайшее время для визита на три часа.</p>${bookingLink('Открыть календарь')}</div><div id="nearest-dates">${dates}</div></section>
+    <section class="wrap section home-dates"><div><h2>Свободные даты</h2><p>Выберите интервал на три часа или откройте календарь для других дат.</p>${bookingLink('Открыть календарь')}</div><div id="nearest-dates">${dates}</div></section>
     <section class="river-guide"><div class="guide-photo">${picture('terrace-view','(max-width:760px) 100vw, 52vw')}</div><div class="guide-copy"><h2>Перед визитом</h2><div class="visit-faq">${visitInfo.slice(1).map(([symbol,question,answer], i) => `<details${i === 0 ? ' open' : ''}><summary>${icon(symbol)}<span>${question}</span></summary><p>${answer}</p></details>`).join('')}</div><a class="text-link" href="/banya-u-vody/pered-vizitom/">Все вопросы перед поездкой</a></div></section>`;
 }
 
 export function about() {
-  return `<section class="wrap section inner-page"><div class="page-intro"><h1>О бане</h1><p>Деревянный дом у воды для компании до восьми гостей. Откройте любой снимок, чтобы рассмотреть его на весь экран.</p></div>
+  return `<section class="wrap section inner-page"><div class="page-intro"><h1>О бане</h1><p>Деревянный дом у воды для компании до восьми гостей. Из парной можно выйти прямо на террасу. За стеклянной дверью — два кресла и река.</p></div>
     <nav class="room-index" aria-label="Открыть фотографию помещения">${['steam-room','relaxation-room','terrace-view','hot-tub-evening'].map(key => `<button data-photo="${key}">${photos[key].title}</button>`).join('')}</nav><figure class="about-cover">${photoButton('house-day', '(max-width: 760px) 95vw, 86vw', true)}<figcaption><h3>Дом на берегу</h3><p>${photos['house-day'].description}</p></figcaption></figure>
     <div class="photo-pair">${figure('steam-room', '(max-width: 600px) 95vw, 47vw')}${figure('relaxation-room', '(max-width: 600px) 95vw, 47vw')}</div>
     <div class="photo-pair terrace-pair">${figure('terrace-view', '(max-width: 760px) 95vw, 64vw')}${figure('steam-detail', '(max-width: 760px) 45vw, 31vw')}</div>

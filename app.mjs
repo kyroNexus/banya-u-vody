@@ -1,6 +1,6 @@
-import { home, about, beforeVisit, prices, shell, icon, photos, photoSource, urlFor, quickDates } from './views.mjs?v=dusk3';
-import { cost, money, savings, subscribe, getBookings } from './booking-model.mjs?v=dusk3';
-import { admin, bindAdmin, bookingPage, bindBooking, bookingParams, receipt } from './reservations.mjs?v=dusk3';
+import { home, about, beforeVisit, prices, shell, icon, photos, photoSource, urlFor, firstWindow, quickDates } from './views.mjs?v=shore4';
+import { cost, money, splitPrice, savings, subscribe, getBookings } from './booking-model.mjs?v=shore4';
+import { admin, bindAdmin, bookingPage, bindBooking, bookingParams, receipt } from './reservations.mjs?v=shore4';
 
 const page = document.body.dataset.page;
 const query = new URLSearchParams(location.search);
@@ -9,7 +9,17 @@ const tub = query.get('tub') === '1';
 const pages = { home, 'o-bane': about, 'pered-vizitom': beforeVisit, ceny: () => prices(tub), 'svobodnye-daty': () => bookingPage(params.duration, params.tub), zayavka: () => receipt(query.get('id')), raspisanie: () => admin(query) };
 const app = document.querySelector('#app');
 if (!app.querySelector('main')) app.innerHTML = shell(page, pages[page]());
-if (page === 'home') document.querySelector('#nearest-dates').innerHTML = quickDates();
+function refreshDates() {
+  const link = document.querySelector('#first-window');
+  const slot = firstWindow();
+  link.href = slot?.href ?? urlFor('svobodnye-daty');
+  link.innerHTML = slot?.html ?? 'Открыть календарь' + icon('right');
+  document.querySelector('#nearest-dates').innerHTML = quickDates();
+}
+if (page === 'home') {
+  refreshDates();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDates(); });
+}
 if (page === 'svobodnye-daty') {
   if (!document.querySelector('#booking-form')) document.querySelector('#main').innerHTML = pages[page]();
   bindBooking(params);
@@ -17,7 +27,7 @@ if (page === 'svobodnye-daty') {
 if (page === 'raspisanie') bindAdmin(query);
 if (page === 'zayavka' || page === 'home') {
   const refresh = () => {
-    if (page === 'home') document.querySelector('#nearest-dates').innerHTML = quickDates();
+    if (page === 'home') refreshDates();
     else document.querySelector('#main').innerHTML = pages[page]();
   };
   subscribe(refresh);
@@ -39,8 +49,8 @@ if (page === 'ceny') {
     total.textContent = money(amount);
     form.querySelector('#original-total').textContent = money(amount + savings(duration));
     form.querySelector('#benefit').textContent = 'Экономия ' + money(savings(duration));
-    form.querySelector('#per-person').textContent = count > 1 ? (amount % count ? '≈ ' : '') + money(Math.round(amount / count)) + ' с человека' : 'Весь дом для одного гостя';
-    document.querySelector('#price-next').href = urlFor('svobodnye-daty', { duration, tub: tub ? 1 : null });
+    form.querySelector('#per-person').textContent = count > 1 ? splitPrice(amount, count) : 'Весь дом для одного гостя';
+    document.querySelector('#price-next').href = urlFor('svobodnye-daty', { duration, guests: count, tub: tub ? 1 : null });
   }
   form.addEventListener('change', update);
   update();
@@ -90,7 +100,11 @@ function menuOpen(open) {
   menu.setAttribute('aria-expanded', String(open));
   menu.setAttribute('aria-label', open ? 'Закрыть меню' : 'Открыть меню');
   menu.innerHTML = icon(open ? 'close' : 'menu');
+  if (open) header.querySelector('nav a').focus({ preventScroll: true });
 }
+header.addEventListener('focusout', event => {
+  if (event.relatedTarget && !header.contains(event.relatedTarget) && header.classList.contains('open')) menuOpen(false);
+});
 menu.addEventListener('click', () => menuOpen(!header.classList.contains('open')));
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && header.classList.contains('open')) { menuOpen(false); menu.focus(); }
@@ -207,6 +221,8 @@ function step(amount) {
 document.addEventListener('click', event => {
   const target = event.target.closest('[data-photo],[data-video]');
   if (!target) return;
+  if (target.matches('a') && (event.ctrlKey || event.metaKey || event.shiftKey)) return;
+  event.preventDefault();
   trigger = target;
   const gallery = !!target.dataset.photo;
   dialog.setAttribute('aria-label', gallery ? 'Фотогалерея' : 'Видео о бане');
